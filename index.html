@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekapitulasi Sales Gabungan — KLASPROD 8011103</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eef2f7;
+  --card: #ffffff;
+  --navy: #0f2d5e;
+  --navy-mid: #1a4080;
+  --navy-light: #2756a8;
+  --accent: #e06d00;
+  --accent-h: #f07d10;
+  --green: #0a7a52;
+  --text: #111827;
+  --muted: #6b7a99;
+  --border: #d4dde8;
+  --row-alt: #f7f9fc;
+  --subtotal: #e8f0fb;
+  --sub-border: #a3bfe8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── HEADER ─────────────────────────────────── */
+.app-header {
+  background: var(--navy);
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 3px 18px rgba(0,0,0,0.25);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+
+.header-logo {
+  width: 38px; height: 38px;
+  background: var(--accent);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+
+.header-text h1 {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+
+.header-text p {
+  color: rgba(255,255,255,0.5);
+  font-size: 11.5px;
+  font-family: 'DM Mono', monospace;
+}
+
+.header-klas {
+  margin-left: auto;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.85);
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  font-weight: 600;
+}
+
+/* ── MAIN LAYOUT ─────────────────────────────── */
+.main {
+  max-width: 1080px;
+  margin: 28px auto;
+  padding: 0 20px 80px;
+}
+
+/* ── CARD ────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.card-head {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-icon {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  background: #eef3fb;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.card-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.card-body {
+  padding: 22px;
+}
+
+/* ── DROPZONE ────────────────────────────────── */
+.dropzone {
+  border: 2.5px dashed var(--border);
+  border-radius: 12px;
+  padding: 38px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.22s;
+  background: #fafbff;
+  user-select: none;
+}
+
+.dropzone:hover { border-color: var(--navy-light); background: #f2f6ff; }
+.dropzone.dragging { border-color: var(--accent); background: #fff8f2; }
+
+.dz-icon { font-size: 38px; margin-bottom: 10px; }
+.dz-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+.dz-sub { font-size: 13px; color: var(--muted); }
+.dz-link { color: var(--navy-light); font-weight: 700; cursor: pointer; text-decoration: underline; }
+.dz-hint { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+
+/* ── FILE LIST ───────────────────────────────── */
+#fileList { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+
+.file-row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 15px;
+  background: #f6f9ff;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  animation: fadeSlide 0.25s ease;
+}
+
+.file-row.err { background: #fff5f5; border-color: #f9a8a8; }
+
+.file-xl-icon {
+  width: 34px; height: 34px;
+  background: #e6f4ec;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.file-xl-icon.err { background: #fee2e2; }
+
+.file-info { flex: 1; min-width: 0; }
+
+.file-fname {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.file-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.file-branches { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+
+.branch-pill {
+  font-size: 11px; font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  background: var(--navy);
+  color: white;
+  padding: 2px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.4px;
+}
+
+.file-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 18px;
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.file-del:hover { color: #dc2626; background: #fee2e2; }
+
+/* ── ACTION ROW ──────────────────────────────── */
+.action-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 16px;
+}
+
+.action-row-left { flex: 1; }
+.proc-hint { font-size: 12px; color: var(--muted); }
+.proc-hint strong { color: var(--navy); }
+
+/* ── BUTTONS ─────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 9px;
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; border: none; transition: all 0.18s;
+  white-space: nowrap;
+}
+
+.btn-navy { background: var(--navy); color: white; }
+.btn-navy:hover:not(:disabled) { background: var(--navy-mid); box-shadow: 0 4px 14px rgba(15,45,94,0.3); transform: translateY(-1px); }
+.btn-navy:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-green { background: var(--green); color: white; }
+.btn-green:hover { background: #086344; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(10,122,82,0.3); }
+
+.btn-orange { background: var(--accent); color: white; }
+.btn-orange:hover { background: var(--accent-h); transform: translateY(-1px); }
+
+.btn-ghost { background: white; color: var(--navy); border: 1.5px solid var(--border); }
+.btn-ghost:hover { border-color: var(--navy-light); background: #f0f5ff; }
+
+.btn-sm { padding: 8px 14px; font-size: 12.5px; }
+
+/* ── SPINNER ─────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+
+/* ── SUMMARY CHIPS ───────────────────────────── */
+.summary-row {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  padding: 18px 22px;
+  background: #f6f9ff;
+  border-bottom: 1px solid var(--border);
+}
+
+.sum-chip { flex: 1; min-width: 130px; }
+.sum-chip-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+.sum-chip-val {
+  font-size: 18px; font-weight: 800;
+  color: var(--navy);
+  font-family: 'DM Mono', monospace;
+  margin-top: 3px;
+  line-height: 1.1;
+}
+.sum-chip-val.accent { color: var(--accent); }
+.sum-chip-val.green { color: var(--green); }
+
+/* ── RESULTS SECTION ─────────────────────────── */
+#resultsSection { display: none; }
+#resultsSection.show { display: block; }
+
+/* ── BRANCH BLOCK ────────────────────────────── */
+.branch-block { margin-bottom: 22px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
+.branch-head {
+  background: var(--navy-mid);
+  color: white;
+  padding: 13px 20px;
+  display: flex; align-items: center; gap: 14px;
+}
+
+.branch-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+
+.branch-stat {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.25);
+  padding: 3px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── DATA TABLE ──────────────────────────────── */
+.tbl-wrap { overflow-x: auto; }
+
+table.dtbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: white;
+}
+
+table.dtbl thead th {
+  padding: 10px 16px;
+  background: #f0f4fb;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+
+table.dtbl thead th.r { text-align: right; }
+table.dtbl thead th.l { text-align: left; }
+
+table.dtbl tbody td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+table.dtbl tbody tr:nth-child(even) { background: var(--row-alt); }
+table.dtbl tbody tr:hover { background: #ecf3ff !important; }
+
+table.dtbl tbody td.num {
+  text-align: right;
+  font-family: 'DM Mono', monospace;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+table.dtbl tbody td.prod-name {
+  font-weight: 500;
+}
+
+table.dtbl tbody tr.sub-row td {
+  background: var(--subtotal) !important;
+  font-weight: 700;
+  color: var(--navy);
+  border-top: 2px solid var(--sub-border);
+  border-bottom: 2px solid var(--sub-border);
+  font-size: 13px;
+}
+
+table.dtbl tbody tr.sub-row td.num {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ── GRAND TOTAL ─────────────────────────────── */
+.grandtotal-block {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2.5px solid var(--navy);
+  box-shadow: 0 4px 20px rgba(15,45,94,0.15);
+  margin-bottom: 22px;
+}
+
+.grandtotal-head {
+  background: var(--navy);
+  color: white;
+  padding: 13px 20px;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex; align-items: center; gap: 10px;
+}
+
+table.dtbl tbody tr.grand-row td {
+  background: var(--navy) !important;
+  color: white !important;
+  font-weight: 800;
+  font-size: 14px;
+  border: none !important;
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── EXPORT STICKY BAR ───────────────────────── */
+.export-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: white;
+  border-top: 2px solid var(--border);
+  padding: 12px 32px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  z-index: 300;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.10);
+}
+
+.export-bar.show { display: flex; }
+
+.export-info {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.export-info strong { color: var(--navy); }
+
+/* ── ANIMATIONS ──────────────────────────────── */
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.branch-block, .grandtotal-block { animation: fadeSlide 0.3s ease; }
+
+/* ── DIVIDER ─────────────────────────────────── */
+.section-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 6px 0 16px;
+}
+.section-divider span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); white-space: nowrap; }
+.section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── NO DATA ─────────────────────────────────── */
+.no-data {
+  padding: 36px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.no-data-icon { font-size: 36px; margin-bottom: 8px; }
+
+/* ── PRINT ───────────────────────────────────── */
+@media print {
+  .app-header, .upload-card, .export-bar, .no-print { display: none !important; }
+  body { background: white; }
+  .main { margin: 0; padding: 8px; max-width: 100%; }
+
+  .branch-head { background: #1a4080 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .grandtotal-head { background: #0f2d5e !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table.dtbl thead th { background: #f0f4fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table.dtbl tbody tr:nth-child(even) { background: #f7f9fc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table.dtbl tbody tr.sub-row td { background: #e8f0fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table.dtbl tbody tr.grand-row td { background: #0f2d5e !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .summary-row { background: #f6f9ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .branch-block { break-inside: avoid; page-break-inside: avoid; }
+  table.dtbl tbody tr { break-inside: avoid; }
+
+  .print-title {
+    display: block !important;
+    font-size: 18px; font-weight: 800; color: #0f2d5e;
+    margin-bottom: 4px;
+  }
+  .print-sub { display: block !important; font-size: 12px; color: #666; margin-bottom: 16px; }
+}
+
+.print-title, .print-sub { display: none; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div class="header-logo">📊</div>
+  <div class="header-text">
+    <h1>Rekapitulasi Sales Gabungan</h1>
+    <p>Multi-cabang · Offline Calculator</p>
+  </div>
+  <div class="header-klas">KLASPROD: 8011103</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Print header (only visible on print) -->
+  <span class="print-title" id="printTitle">REKAPITULASI SALES GABUNGAN — KLASPROD 8011103</span>
+  <span class="print-sub" id="printSub"></span>
+
+  <!-- ── UPLOAD CARD ── -->
+  <div class="card upload-card no-print">
+    <div class="card-head">
+      <div class="card-head-left">
+        <div class="card-icon">📂</div>
+        <div>
+          <div class="card-title">Upload Data Penjualan</div>
+          <div class="card-sub">Bisa drop beberapa file sekaligus dari cabang berbeda</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <!-- Dropzone -->
+      <div class="dropzone" id="dropzone">
+        <div class="dz-icon">⬆️</div>
+        <div class="dz-title">Drop file Excel di sini</div>
+        <div class="dz-sub">atau <span class="dz-link" id="browseBtn">klik untuk pilih file</span></div>
+        <div class="dz-hint">Format: .xlsx · Bisa lebih dari 1 file · Kolom wajib: KLASPROD, NAMAPROD, BANYAK, TOTHNA, NILAIDOK, SORTCAB</div>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".xlsx" style="display:none">
+
+      <!-- File list -->
+      <div id="fileList"></div>
+
+      <!-- Action row -->
+      <div class="action-row" id="actionRow" style="display:none">
+        <div class="action-row-left">
+          <div class="proc-hint" id="procHint">Siap diproses.</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="clearAllBtn">🗑 Hapus Semua</button>
+        <button class="btn btn-navy" id="processBtn">
+          <span id="procBtnIcon">⚡</span>
+          <span id="procBtnText">Hitung Sekarang</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="resultsSection">
+
+    <!-- Summary chips -->
+    <div class="card" id="summaryCard">
+      <div class="summary-row">
+        <div class="sum-chip">
+          <div class="sum-chip-label">Jumlah Cabang</div>
+          <div class="sum-chip-val" id="sumCabang">—</div>
+        </div>
+        <div class="sum-chip">
+          <div class="sum-chip-label">Jumlah Produk</div>
+          <div class="sum-chip-val" id="sumProduk">—</div>
+        </div>
+        <div class="sum-chip">
+          <div class="sum-chip-label">Total Unit</div>
+          <div class="sum-chip-val accent" id="sumUnit">—</div>
+        </div>
+        <div class="sum-chip">
+          <div class="sum-chip-label">Total HNA</div>
+          <div class="sum-chip-val" id="sumHNA">—</div>
+        </div>
+        <div class="sum-chip">
+          <div class="sum-chip-label">Total Net Sales</div>
+          <div class="sum-chip-val green" id="sumNet">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per-branch & grand total rendered here -->
+    <div id="tablesContainer"></div>
+
+  </div><!-- /resultsSection -->
+
+</div><!-- /main -->
+
+<!-- EXPORT BAR -->
+<div class="export-bar" id="exportBar">
+  <div class="export-info">
+    Data siap · <strong id="exportInfo">—</strong>
+  </div>
+  <button class="btn btn-ghost btn-sm no-print" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆ Atas</button>
+  <button class="btn btn-green no-print" id="exportXlsxBtn">
+    📥 Export Excel
+  </button>
+  <button class="btn btn-orange no-print" id="exportPdfBtn">
+    🖨 Export PDF
+  </button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+const state = {
+  files: [],     // {id, name, size, data: workbook|null, branches: [], rows: 0, err: null}
+  result: null   // processed output
+};
+
+let fileIdCounter = 0;
+
+// ══════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════
+function rupiah(n) {
+  if (!n && n !== 0) return 'Rp 0';
+  return 'Rp\u00a0' + Math.round(n).toLocaleString('id-ID');
+}
+
+function num(n) {
+  return Math.round(n || 0).toLocaleString('id-ID');
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══════════════════════════════════════════════════════
+//  DRAG & DROP / FILE INPUT
+// ══════════════════════════════════════════════════════
+const dropzone  = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const browseBtn = document.getElementById('browseBtn');
+
+browseBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+dropzone.addEventListener('click', () => fileInput.click());
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragging'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragging'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragging');
+  handleFiles([...e.dataTransfer.files]);
+});
+
+fileInput.addEventListener('change', () => {
+  handleFiles([...fileInput.files]);
+  fileInput.value = '';
+});
+
+// ══════════════════════════════════════════════════════
+//  HANDLE FILES
+// ══════════════════════════════════════════════════════
+async function handleFiles(files) {
+  const xlsxFiles = files.filter(f => f.name.endsWith('.xlsx'));
+  if (xlsxFiles.length === 0) {
+    alert('Hanya file .xlsx yang didukung.');
+    return;
+  }
+
+  for (const file of xlsxFiles) {
+    const id = ++fileIdCounter;
+    const entry = { id, name: file.name, size: file.size, data: null, branches: [], rows: 0, err: null };
+    state.files.push(entry);
+    renderFileList();
+
+    try {
+      const wb = await readWorkbook(file);
+      const info = extractBranchInfo(wb);
+      entry.data = wb;
+      entry.branches = info.branches;
+      entry.rows = info.rows;
+    } catch(e) {
+      entry.err = e.message || 'Gagal membaca file.';
+    }
+    renderFileList();
+  }
+}
+
+function readWorkbook(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: true });
+        resolve(wb);
+      } catch(err) { reject(err); }
+    };
+    reader.onerror = () => reject(new Error('FileReader error'));
+    reader.readAsBinaryString(file);
+  });
+}
+
+function extractBranchInfo(wb) {
+  const ws   = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  if (rows.length < 2) return { branches: [], rows: 0 };
+
+  const hdr = rows[0];
+  const sortcabIdx = hdr.indexOf('SORTCAB');
+  const klasIdx    = hdr.indexOf('KLASPROD');
+
+  const branchSet = new Set();
+  let matchCount = 0;
+
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.length === 0) continue;
+    const klas = String(r[klasIdx] || '');
+    if (klas === '8011103') {
+      matchCount++;
+      const cab = String(r[sortcabIdx] || 'UNKNOWN').trim();
+      if (cab) branchSet.add(cab);
+    }
+  }
+
+  return { branches: [...branchSet], rows: matchCount };
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER FILE LIST
+// ══════════════════════════════════════════════════════
+function renderFileList() {
+  const container  = document.getElementById('fileList');
+  const actionRow  = document.getElementById('actionRow');
+  const procHint   = document.getElementById('procHint');
+
+  if (state.files.length === 0) {
+    container.innerHTML = '';
+    actionRow.style.display = 'none';
+    return;
+  }
+
+  container.innerHTML = state.files.map(f => {
+    const isErr  = !!f.err;
+    const isLoad = !f.data && !f.err;
+    const sizeKB = (f.size / 1024).toFixed(1);
+
+    const pillsHtml = f.branches.length
+      ? f.branches.map(b => `<span class="branch-pill">${esc(b)}</span>`).join('')
+      : (isLoad ? '<span class="branch-pill" style="background:#aaa">Membaca…</span>' : '');
+
+    const metaText = isErr
+      ? `<span style="color:#dc2626">⚠ ${esc(f.err)}</span>`
+      : (isLoad
+          ? `${sizeKB} KB · Memproses…`
+          : `${sizeKB} KB · ${num(f.rows)} baris KLASPROD 8011103`);
+
+    return `
+      <div class="file-row${isErr ? ' err' : ''}" data-id="${f.id}">
+        <div class="file-xl-icon${isErr ? ' err' : ''}">${isErr ? '⚠️' : (isLoad ? '⏳' : '📗')}</div>
+        <div class="file-info">
+          <div class="file-fname">${esc(f.name)}</div>
+          <div class="file-meta">${metaText}</div>
+          ${pillsHtml ? `<div class="file-branches">${pillsHtml}</div>` : ''}
+        </div>
+        <button class="file-del" onclick="removeFile(${f.id})" title="Hapus file ini">✕</button>
+      </div>`;
+  }).join('');
+
+  const validFiles = state.files.filter(f => f.data && !f.err);
+  const totalBranches = new Set(state.files.flatMap(f => f.branches)).size;
+  const totalRows = state.files.reduce((s, f) => s + f.rows, 0);
+
+  procHint.innerHTML = `<strong>${validFiles.length}</strong> file siap · <strong>${totalBranches}</strong> cabang · <strong>${num(totalRows)}</strong> baris produk 8011103`;
+
+  actionRow.style.display = 'flex';
+  document.getElementById('processBtn').disabled = validFiles.length === 0;
+}
+
+function removeFile(id) {
+  state.files = state.files.filter(f => f.id !== id);
+  renderFileList();
+  if (state.files.length === 0) {
+    hideResults();
+  }
+}
+
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  state.files = [];
+  renderFileList();
+  hideResults();
+});
+
+function hideResults() {
+  document.getElementById('resultsSection').classList.remove('show');
+  document.getElementById('exportBar').classList.remove('show');
+  state.result = null;
+}
+
+// ══════════════════════════════════════════════════════
+//  PROCESS
+// ══════════════════════════════════════════════════════
+document.getElementById('processBtn').addEventListener('click', processAll);
+
+async function processAll() {
+  const validFiles = state.files.filter(f => f.data && !f.err);
+  if (validFiles.length === 0) return;
+
+  const btn      = document.getElementById('processBtn');
+  const btnIcon  = document.getElementById('procBtnIcon');
+  const btnText  = document.getElementById('procBtnText');
+
+  btn.disabled     = true;
+  btnIcon.outerHTML = '<div class="spinner" id="procBtnIcon"></div>';
+  btnText.textContent = 'Menghitung…';
+
+  await new Promise(r => setTimeout(r, 80));
+
+  try {
+    const agg = {};
+
+    for (const entry of validFiles) {
+      const ws   = entry.data.Sheets[entry.data.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+      const hdr  = rows[0];
+
+      const idx = {
+        klasprod : hdr.indexOf('KLASPROD'),
+        namaprod : hdr.indexOf('NAMAPROD'),
+        banyak   : hdr.indexOf('BANYAK'),
+        tothna   : hdr.indexOf('TOTHNA'),
+        nilaidok : hdr.indexOf('NILAIDOK'),
+        sortcab  : hdr.indexOf('SORTCAB'),
+      };
+
+      const missing = Object.entries(idx).filter(([,v]) => v < 0).map(([k]) => k.toUpperCase());
+      if (missing.length) throw new Error(`File "${entry.name}" tidak punya kolom: ${missing.join(', ')}`);
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.length === 0) continue;
+        const klas = String(r[idx.klasprod] || '').trim();
+        if (klas !== '8011103') continue;
+
+        const cab  = String(r[idx.sortcab]  || 'UNKNOWN').trim() || 'UNKNOWN';
+        const prod = String(r[idx.namaprod] || '(tanpa nama)').trim();
+
+        // Skip produk yang mengandung kata "hevit"
+        if (prod.toLowerCase().includes('hevit')) continue;
+
+        const banyak   = Number(r[idx.banyak])   || 0;
+        const tothna   = Number(r[idx.tothna])   || 0;
+        const nilaidok = Number(r[idx.nilaidok]) || 0;
+
+        if (!agg[cab]) agg[cab] = {};
+        if (!agg[cab][prod]) agg[cab][prod] = { banyak: 0, tothna: 0, nilaidok: 0 };
+
+        agg[cab][prod].banyak   += banyak;
+        agg[cab][prod].tothna   += tothna;
+        agg[cab][prod].nilaidok += nilaidok;
+      }
+    }
+
+    const branches = Object.keys(agg).sort();
+    const result = {
+      branches: branches.map(cab => {
+        const products = Object.keys(agg[cab]).sort().map(prod => ({
+          namaprod : prod,
+          banyak   : agg[cab][prod].banyak,
+          tothna   : agg[cab][prod].tothna,
+          nilaidok : agg[cab][prod].nilaidok,
+        }));
+
+        const subtotal = products.reduce((s, p) => ({
+          banyak   : s.banyak   + p.banyak,
+          tothna   : s.tothna   + p.tothna,
+          nilaidok : s.nilaidok + p.nilaidok,
+        }), { banyak: 0, tothna: 0, nilaidok: 0 });
+
+        return { cab, products, subtotal };
+      }),
+    };
+
+    result.grandTotal = result.branches.reduce((s, b) => ({
+      banyak   : s.banyak   + b.subtotal.banyak,
+      tothna   : s.tothna   + b.subtotal.tothna,
+      nilaidok : s.nilaidok + b.subtotal.nilaidok,
+    }), { banyak: 0, tothna: 0, nilaidok: 0 });
+
+    result.allProducts = new Set(
+      result.branches.flatMap(b => b.products.map(p => p.namaprod))
+    ).size;
+
+    state.result = result;
+    renderResults(result);
+  } catch(err) {
+    alert('Error saat memproses:\n' + err.message);
+  } finally {
+    btn.disabled = false;
+    document.getElementById('procBtnIcon').outerHTML = '<span id="procBtnIcon">⚡</span>';
+    document.getElementById('procBtnText').textContent = 'Hitung Sekarang';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER RESULTS
+// ══════════════════════════════════════════════════════
+function renderResults(result) {
+  const { branches, grandTotal, allProducts } = result;
+
+  document.getElementById('sumCabang').textContent = branches.length;
+  document.getElementById('sumProduk').textContent = allProducts;
+  document.getElementById('sumUnit').textContent   = num(grandTotal.banyak);
+  document.getElementById('sumHNA').textContent    = rupiah(grandTotal.tothna);
+  document.getElementById('sumNet').textContent    = rupiah(grandTotal.nilaidok);
+
+  const tableHdr = `
+    <thead>
+      <tr>
+        <th class="l" style="width:40%">Nama Produk</th>
+        <th class="r">Unit (BANYAK)</th>
+        <th class="r">HNA (TOTHNA)</th>
+        <th class="r">Net Sales (NILAIDOK)</th>
+      </tr>
+    </thead>`;
+
+  let branchHtml = '';
+  for (const b of branches) {
+    const prodRows = b.products.map((p, i) => `
+      <tr>
+        <td class="prod-name">${i + 1}. ${esc(p.namaprod)}</td>
+        <td class="num">${num(p.banyak)}</td>
+        <td class="num">${rupiah(p.tothna)}</td>
+        <td class="num">${rupiah(p.nilaidok)}</td>
+      </tr>`).join('');
+
+    branchHtml += `
+      <div class="branch-block">
+        <div class="branch-head">
+          <span class="branch-label">${esc(b.cab)}</span>
+          <span class="branch-stat">${b.products.length} produk</span>
+          <span class="branch-stat">${num(b.subtotal.banyak)} unit</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="dtbl">
+            ${tableHdr}
+            <tbody>
+              ${prodRows}
+              <tr class="sub-row">
+                <td><strong>Subtotal ${esc(b.cab)}</strong></td>
+                <td class="num">${num(b.subtotal.banyak)}</td>
+                <td class="num">${rupiah(b.subtotal.tothna)}</td>
+                <td class="num">${rupiah(b.subtotal.nilaidok)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  const grandHtml = `
+    <div class="grandtotal-block">
+      <div class="grandtotal-head">🏆 GRAND TOTAL — SEMUA CABANG</div>
+      <div class="tbl-wrap">
+        <table class="dtbl">
+          ${tableHdr}
+          <tbody>
+            <tr class="grand-row">
+              <td>TOTAL GABUNGAN (${branches.length} Cabang)</td>
+              <td class="num">${num(grandTotal.banyak)}</td>
+              <td class="num">${rupiah(grandTotal.tothna)}</td>
+              <td class="num">${rupiah(grandTotal.nilaidok)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  document.getElementById('tablesContainer').innerHTML = branchHtml + grandHtml;
+
+  document.getElementById('resultsSection').classList.add('show');
+  document.getElementById('exportBar').classList.add('show');
+
+  const fileCount = state.files.filter(f => f.data).length;
+  document.getElementById('exportInfo').textContent =
+    `${branches.length} cabang · ${allProducts} produk · ${num(grandTotal.banyak)} unit`;
+
+  const now = new Date().toLocaleString('id-ID');
+  document.getElementById('printSub').textContent =
+    `Dicetak: ${now} · ${fileCount} file · ${branches.length} cabang · ${branches.map(b=>b.cab).join(', ')}`;
+
+  document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ══════════════════════════════════════════════════════
+//  EXPORT — EXCEL
+// ══════════════════════════════════════════════════════
+document.getElementById('exportXlsxBtn').addEventListener('click', exportXlsx);
+
+function exportXlsx() {
+  if (!state.result) return;
+  const { branches, grandTotal } = state.result;
+
+  const wb = XLSX.utils.book_new();
+  const now = new Date().toLocaleString('id-ID');
+
+  const rekapData = [];
+  rekapData.push(['REKAPITULASI SALES GABUNGAN — KLASPROD 8011103']);
+  rekapData.push([`Digenerate: ${now}`]);
+  rekapData.push([]);
+
+  for (const b of branches) {
+    rekapData.push([`CABANG: ${b.cab}`]);
+    rekapData.push(['No', 'Nama Produk', 'Unit (BANYAK)', 'HNA (TOTHNA)', 'Net Sales (NILAIDOK)']);
+    b.products.forEach((p, i) => {
+      rekapData.push([i + 1, p.namaprod, p.banyak, p.tothna, p.nilaidok]);
+    });
+    rekapData.push(['', `SUBTOTAL ${b.cab}`, b.subtotal.banyak, b.subtotal.tothna, b.subtotal.nilaidok]);
+    rekapData.push([]);
+  }
+
+  rekapData.push(['GRAND TOTAL — SEMUA CABANG', '', grandTotal.banyak, grandTotal.tothna, grandTotal.nilaidok]);
+
+  const wsRekap = XLSX.utils.aoa_to_sheet(rekapData);
+  wsRekap['!cols'] = [{ wch: 5 }, { wch: 40 }, { wch: 16 }, { wch: 20 }, { wch: 22 }];
+  XLSX.utils.book_append_sheet(wb, wsRekap, 'REKAPITULASI');
+
+  for (const b of branches) {
+    const wsData = [];
+    wsData.push([`CABANG: ${b.cab}`, '', '', '', '']);
+    wsData.push([`KLASPROD: 8011103 · Generated: ${now}`]);
+    wsData.push([]);
+    wsData.push(['No', 'Nama Produk', 'Unit (BANYAK)', 'HNA (TOTHNA)', 'Net Sales (NILAIDOK)']);
+    b.products.forEach((p, i) => {
+      wsData.push([i + 1, p.namaprod, p.banyak, p.tothna, p.nilaidok]);
+    });
+    wsData.push(['', 'SUBTOTAL', b.subtotal.banyak, b.subtotal.tothna, b.subtotal.nilaidok]);
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [{ wch: 5 }, { wch: 40 }, { wch: 16 }, { wch: 20 }, { wch: 22 }];
+    XLSX.utils.book_append_sheet(wb, ws, b.cab.substring(0, 31));
+  }
+
+  const dateStr = new Date().toISOString().split('T')[0].replace(/-/g,'');
+  XLSX.writeFile(wb, `REKAP_SALES_${dateStr}.xlsx`);
+}
+
+// ══════════════════════════════════════════════════════
+//  EXPORT — PDF (via print)
+// ══════════════════════════════════════════════════════
+document.getElementById('exportPdfBtn').addEventListener('click', () => {
+  window.print();
+});
+
+</script>
+</body>
+</html>
