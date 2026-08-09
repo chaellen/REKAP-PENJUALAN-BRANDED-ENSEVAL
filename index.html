@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -782,6 +783,7 @@ async function processAll() {
   const validFiles = state.files.filter(f => f.data && !f.err);
   if (validFiles.length === 0) return;
 
+  // Show loading state
   const btn      = document.getElementById('processBtn');
   const btnIcon  = document.getElementById('procBtnIcon');
   const btnText  = document.getElementById('procBtnText');
@@ -790,9 +792,11 @@ async function processAll() {
   btnIcon.outerHTML = '<div class="spinner" id="procBtnIcon"></div>';
   btnText.textContent = 'Menghitung…';
 
-  await new Promise(r => setTimeout(r, 80));
+  await new Promise(r => setTimeout(r, 80)); // allow repaint
 
   try {
+    // Aggregate: branches → products
+    // Structure: { SORTCAB: { NAMAPROD: { banyak, tothna, nilaidok } } }
     const agg = {};
 
     for (const entry of validFiles) {
@@ -809,6 +813,7 @@ async function processAll() {
         sortcab  : hdr.indexOf('SORTCAB'),
       };
 
+      // Validate columns
       const missing = Object.entries(idx).filter(([,v]) => v < 0).map(([k]) => k.toUpperCase());
       if (missing.length) throw new Error(`File "${entry.name}" tidak punya kolom: ${missing.join(', ')}`);
 
@@ -824,8 +829,8 @@ async function processAll() {
         // Skip produk yang mengandung kata "hevit"
         if (prod.toLowerCase().includes('hevit')) continue;
 
-        const banyak   = Number(r[idx.banyak])   || 0;
-        const tothna   = Number(r[idx.tothna])   || 0;
+        const banyak  = Number(r[idx.banyak])  || 0;
+        const tothna  = Number(r[idx.tothna])  || 0;
         const nilaidok = Number(r[idx.nilaidok]) || 0;
 
         if (!agg[cab]) agg[cab] = {};
@@ -837,6 +842,7 @@ async function processAll() {
       }
     }
 
+    // Build structured result
     const branches = Object.keys(agg).sort();
     const result = {
       branches: branches.map(cab => {
@@ -863,9 +869,24 @@ async function processAll() {
       nilaidok : s.nilaidok + b.subtotal.nilaidok,
     }), { banyak: 0, tothna: 0, nilaidok: 0 });
 
-    result.allProducts = new Set(
-      result.branches.flatMap(b => b.products.map(p => p.namaprod))
-    ).size;
+    // Gabungan PER PRODUK lintas semua cabang
+    const prodAgg = {};
+    for (const b of result.branches) {
+      for (const p of b.products) {
+        if (!prodAgg[p.namaprod]) prodAgg[p.namaprod] = { banyak: 0, tothna: 0, nilaidok: 0 };
+        prodAgg[p.namaprod].banyak   += p.banyak;
+        prodAgg[p.namaprod].tothna   += p.tothna;
+        prodAgg[p.namaprod].nilaidok += p.nilaidok;
+      }
+    }
+    result.productTotals = Object.keys(prodAgg).sort().map(name => ({
+      namaprod : name,
+      banyak   : prodAgg[name].banyak,
+      tothna   : prodAgg[name].tothna,
+      nilaidok : prodAgg[name].nilaidok,
+    }));
+
+    result.allProducts = result.productTotals.length;
 
     state.result = result;
     renderResults(result);
@@ -884,6 +905,7 @@ async function processAll() {
 function renderResults(result) {
   const { branches, grandTotal, allProducts } = result;
 
+  // Update summary chips
   document.getElementById('sumCabang').textContent = branches.length;
   document.getElementById('sumProduk').textContent = allProducts;
   document.getElementById('sumUnit').textContent   = num(grandTotal.banyak);
@@ -900,6 +922,7 @@ function renderResults(result) {
       </tr>
     </thead>`;
 
+  // Per-branch blocks
   let branchHtml = '';
   for (const b of branches) {
     const prodRows = b.products.map((p, i) => `
@@ -934,15 +957,25 @@ function renderResults(result) {
       </div>`;
   }
 
+  // Grand total block
+  const grandProdRows = result.productTotals.map((p, i) => `
+    <tr>
+      <td class="prod-name">${i + 1}. ${esc(p.namaprod)}</td>
+      <td class="num">${num(p.banyak)}</td>
+      <td class="num">${rupiah(p.tothna)}</td>
+      <td class="num">${rupiah(p.nilaidok)}</td>
+    </tr>`).join('');
+
   const grandHtml = `
     <div class="grandtotal-block">
-      <div class="grandtotal-head">🏆 GRAND TOTAL — SEMUA CABANG</div>
+      <div class="grandtotal-head">🏆 GRAND TOTAL PER PRODUK — SEMUA CABANG (${branches.length} cabang)</div>
       <div class="tbl-wrap">
         <table class="dtbl">
           ${tableHdr}
           <tbody>
+            ${grandProdRows}
             <tr class="grand-row">
-              <td>TOTAL GABUNGAN (${branches.length} Cabang)</td>
+              <td>TOTAL GABUNGAN</td>
               <td class="num">${num(grandTotal.banyak)}</td>
               <td class="num">${rupiah(grandTotal.tothna)}</td>
               <td class="num">${rupiah(grandTotal.nilaidok)}</td>
@@ -954,17 +987,21 @@ function renderResults(result) {
 
   document.getElementById('tablesContainer').innerHTML = branchHtml + grandHtml;
 
+  // Show sections
   document.getElementById('resultsSection').classList.add('show');
   document.getElementById('exportBar').classList.add('show');
 
-  const fileCount = state.files.filter(f => f.data).length;
+  // Export info
+  const fileCount  = state.files.filter(f => f.data).length;
   document.getElementById('exportInfo').textContent =
     `${branches.length} cabang · ${allProducts} produk · ${num(grandTotal.banyak)} unit`;
 
+  // Print meta
   const now = new Date().toLocaleString('id-ID');
   document.getElementById('printSub').textContent =
     `Dicetak: ${now} · ${fileCount} file · ${branches.length} cabang · ${branches.map(b=>b.cab).join(', ')}`;
 
+  // Scroll to results
   document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -977,47 +1014,48 @@ function exportXlsx() {
   if (!state.result) return;
   const { branches, grandTotal } = state.result;
 
-  const wb = XLSX.utils.book_new();
+  const wb  = XLSX.utils.book_new();
   const now = new Date().toLocaleString('id-ID');
 
-  const rekapData = [];
-  rekapData.push(['REKAPITULASI SALES GABUNGAN — KLASPROD 8011103']);
-  rekapData.push([`Digenerate: ${now}`]);
-  rekapData.push([]);
+  // ── Sheet 1: GRAND TOTAL — per produk (gabungan semua cabang) ──
+  const gtData = [];
+  gtData.push(['GRAND TOTAL PER PRODUK — KLASPROD 8011103 (excl. HEVIT)']);
+  gtData.push([`Gabungan ${branches.length} cabang · Digenerate: ${now}`]);
+  gtData.push([]);
+  gtData.push(['No', 'Nama Produk', 'Unit (BANYAK)', 'HNA (TOTHNA)', 'Net Sales (NILAIDOK)']);
 
-  for (const b of branches) {
-    rekapData.push([`CABANG: ${b.cab}`]);
-    rekapData.push(['No', 'Nama Produk', 'Unit (BANYAK)', 'HNA (TOTHNA)', 'Net Sales (NILAIDOK)']);
-    b.products.forEach((p, i) => {
-      rekapData.push([i + 1, p.namaprod, p.banyak, p.tothna, p.nilaidok]);
-    });
-    rekapData.push(['', `SUBTOTAL ${b.cab}`, b.subtotal.banyak, b.subtotal.tothna, b.subtotal.nilaidok]);
-    rekapData.push([]);
-  }
+  state.result.productTotals.forEach((p, i) => {
+    gtData.push([i + 1, p.namaprod, p.banyak, p.tothna, p.nilaidok]);
+  });
 
-  rekapData.push(['GRAND TOTAL — SEMUA CABANG', '', grandTotal.banyak, grandTotal.tothna, grandTotal.nilaidok]);
+  gtData.push([]);
+  gtData.push(['', 'GRAND TOTAL', grandTotal.banyak, grandTotal.tothna, grandTotal.nilaidok]);
 
-  const wsRekap = XLSX.utils.aoa_to_sheet(rekapData);
-  wsRekap['!cols'] = [{ wch: 5 }, { wch: 40 }, { wch: 16 }, { wch: 20 }, { wch: 22 }];
-  XLSX.utils.book_append_sheet(wb, wsRekap, 'REKAPITULASI');
+  const wsGT = XLSX.utils.aoa_to_sheet(gtData);
+  wsGT['!cols'] = [{ wch: 5 }, { wch: 42 }, { wch: 16 }, { wch: 22 }, { wch: 24 }];
+  XLSX.utils.book_append_sheet(wb, wsGT, 'GRAND TOTAL');
 
+  // ── Sheet per cabang: detail produk + subtotal ──
   for (const b of branches) {
     const wsData = [];
-    wsData.push([`CABANG: ${b.cab}`, '', '', '', '']);
-    wsData.push([`KLASPROD: 8011103 · Generated: ${now}`]);
+    wsData.push([`CABANG: ${b.cab}`]);
+    wsData.push([`KLASPROD: 8011103 (excl. HEVIT) · Generated: ${now}`]);
     wsData.push([]);
     wsData.push(['No', 'Nama Produk', 'Unit (BANYAK)', 'HNA (TOTHNA)', 'Net Sales (NILAIDOK)']);
+
     b.products.forEach((p, i) => {
       wsData.push([i + 1, p.namaprod, p.banyak, p.tothna, p.nilaidok]);
     });
-    wsData.push(['', 'SUBTOTAL', b.subtotal.banyak, b.subtotal.tothna, b.subtotal.nilaidok]);
+
+    wsData.push([]);
+    wsData.push(['', `SUBTOTAL ${b.cab}`, b.subtotal.banyak, b.subtotal.tothna, b.subtotal.nilaidok]);
 
     const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws['!cols'] = [{ wch: 5 }, { wch: 40 }, { wch: 16 }, { wch: 20 }, { wch: 22 }];
+    ws['!cols'] = [{ wch: 5 }, { wch: 42 }, { wch: 16 }, { wch: 22 }, { wch: 24 }];
     XLSX.utils.book_append_sheet(wb, ws, b.cab.substring(0, 31));
   }
 
-  const dateStr = new Date().toISOString().split('T')[0].replace(/-/g,'');
+  const dateStr = new Date().toISOString().split('T')[0].replace(/-/g, '');
   XLSX.writeFile(wb, `REKAP_SALES_${dateStr}.xlsx`);
 }
 
